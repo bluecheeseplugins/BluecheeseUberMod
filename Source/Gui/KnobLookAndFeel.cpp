@@ -1,6 +1,6 @@
 #include "KnobLookAndFeel.h"
 
-#include "Parameters.h"
+#include "../Parameters.h"
 
 #include <cmath>
 
