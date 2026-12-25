@@ -1,0 +1,331 @@
+================================================================================
+  BLUECHEESE UBERMOD — ИНСТРУКЦИЯ ПО СБОРКЕ VST3-ПЛАГИНА
+================================================================================
+
+Bluecheese UberMod — VST3-аудиоэффект (JUCE 8.0.4, C++20): chorus, flanger,
+phaser, vibrato, tremolo и ring modulator с oversampling x1/x2/x4/x8,
+фабричными и пользовательскими пресетами.
+
+Этот файл — единственная документация проекта. Сборка везде одинаковая:
+CMake настраивает проект, собирает плагин и хост-фри DSP-тесты.
+
+--------------------------------------------------------------------------------
+СОДЕРЖАНИЕ
+--------------------------------------------------------------------------------
+  1. Что нужно на всех ОС
+  2. Быстрая сборка скриптами (рекомендуется)
+  3. Windows (Visual Studio 2022)
+  4. macOS (Apple Silicon / Intel)
+  5. Linux (Debian/Ubuntu, Fedora, Arch)
+  6. Ручная сборка через cmake (канонический способ)
+  7. Только DSP-тесты (без JUCE, самый быстрый smoke-test)
+  8. Параметры CMake
+  9. Где лежит готовый .vst3 и куда его устанавливать
+ 10. Типичные проблемы
+
+================================================================================
+1. ЧТО НУЖНО НА ВСЕХ ОС
+================================================================================
+
+  - CMake >= 3.22
+  - Git (нужен только для автоматического скачивания JUCE, см. ниже)
+  - Компилятор C++20:
+      * Windows — Visual Studio 2022 (MSVC v143, компонент
+        «Desktop development with C++»)
+      * macOS   — Apple Clang из Xcode >= 15 или Command Line Tools
+      * Linux   — GCC >= 11 или Clang >= 14
+
+JUCE 8.0.4 берётся одним из двух способов:
+  a) автоматически — CMake сам скачает её через FetchContent (нужны git и
+     интернет при первой конфигурации);
+  b) локально — укажите путь к готовой папке JUCE:
+        --juce-dir <путь>        (в скриптах сборки)
+        -DBLUECHEESE_JUCE_DIR=<путь>   (в cmake вручную)
+     или задайте переменную окружения BLUECHEESE_JUCE_DIR.
+
+================================================================================
+2. БЫСТРАЯ СБОРКА СКРИПТАМИ (РЕКОМЕНДУЕТСЯ)
+================================================================================
+
+В корне проекта лежат готовые сборщики:
+
+  macOS / Linux :  ./build.sh
+  Windows (cmd) :  build.bat
+  Windows (PS)  :  .\build.ps1
+
+Все три делают одно и то же: настраивают CMake в папку build/, собирают
+Release, прогоняют DSP-тесты (ctest) и печатают путь к готовому .vst3.
+
+Общие флаги:
+
+  --release            сборка Release (по умолчанию)
+  --debug              сборка Debug
+  --tests-only         только DSP-тесты, без плагина (быстро, JUCE не нужен)
+  --plugin-only        только плагин, без DSP-тестов
+  --clean              удалить папку build/ перед конфигурацией
+  -j N, --jobs N       параллельных заданий сборки (по умолчанию — все ядра)
+  --juce-dir <путь>    локальная папка JUCE 8.0.4 вместо скачивания
+  --help               справка
+
+Примеры:
+
+  ./build.sh                         # macOS/Linux: всё, Release
+  ./build.sh --debug -j 4            # отладочная сборка в 4 потока
+  ./build.sh --tests-only            # только тесты DSP (секунды, без JUCE)
+  ./build.sh --clean --juce-dir ~/JUCE-8.0.4
+
+  build.bat --release
+  build.bat --tests-only
+  build.bat --clean --juce-dir C:\JUCE-8.0.4
+
+  .\build.ps1 -Config Release -Jobs 8
+  .\build.ps1 -TestsOnly
+
+Если при параллельной сборке заканчивается память (тулы JUCE тяжёлые),
+ограничьте число потоков: --jobs 2 или -j 2.
+
+================================================================================
+3. WINDOWS (Visual Studio 2022)
+================================================================================
+
+Установка:
+  1. Visual Studio 2022 с компонентом «Desktop development with C++»
+     (или только Build Tools с тем же компонентом).
+  2. Git для Windows: https://git-scm.com/download/win
+     (нужен для автоскачивания JUCE; если JUCE локальная — не нужен).
+  3. CMake: либо отдельный с https://cmake.org/download (отметить
+     «Add cmake to PATH»), либо встроенный в Visual Studio:
+       C:\Program Files\Microsoft Visual Studio\2022\<Edition>\Common7\IDE\
+       CommonExtensions\Microsoft\CMake\CMake\bin
+     <Edition> = Community / Professional / Enterprise. Добавьте эту папку
+     в PATH, либо открывайте терминал из «Developer Command Prompt for VS».
+
+Сборка скриптом (из папки проекта):
+  build.bat
+или PowerShell:
+  .\build.ps1
+
+Сборка вручную (cmd / PowerShell):
+  cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+  cmake --build build --config Release --parallel
+  ctest --test-dir build -C Release
+
+Если стоит другая версия Visual Studio, поменяйте имя генератора:
+VS 2019 — "Visual Studio 16 2019", VS 2026 — "Visual Studio 18 2026";
+в скриптах это флаг --generator.
+
+Готовый плагин:
+  build\BluecheeseUberMod_artefacts\Release\VST3\BluecheeseUberMod.vst3
+
+Установка (нужны права администратора для первого варианта):
+  C:\Program Files\Common Files\VST3\BluecheeseUberMod.vst3
+или без админа (DAW подхватит при сканировании VST3):
+  %LOCALAPPDATA%\Programs\VST3\BluecheeseUberMod.vst3   (папку создать)
+
+Отладочная сборка: --config Debug (плагин попадёт в ...\Debug\VST3\).
+Для отладки в DAW прикрепите отладчик VS к процессу DAW с прокинутыми
+символами (PDB собирается рядом с .vst3 в Debug).
+
+================================================================================
+4. macOS (Apple Silicon / Intel)
+================================================================================
+
+Установка:
+  1. Command Line Tools (достаточно их, полный Xcode не обязателен):
+         xcode-select --install
+     или полный Xcode >= 15 из App Store.
+  2. По желанию: Homebrew (https://brew.sh), затем
+         brew install cmake ninja
+     Ninja необязателен, но сборка с ним заметно быстрее.
+
+Сборка скриптом (из папки проекта):
+  ./build.sh
+(первый запуск попросит доступ к git-сети для скачивания JUCE).
+
+Сборка вручную:
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+  cmake --build build --parallel
+  ctest --test-dir build
+
+Универсальный бинарник (arm64 + x86_64 одним пакетом):
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+или через скрипт: ./build.sh добавив параметры cmake вручную — проще
+выполнить ручную команду выше.
+
+Готовый плагин:
+  build/BluecheeseUberMod_artefacts/Release/VST3/BluecheeseUberMod.vst3
+
+Установка:
+  mkdir -p ~/Library/Audio/Plug-Ins/VST3
+  cp -R build/BluecheeseUberMod_artefacts/Release/VST3/BluecheeseUberMod.vst3 \
+        ~/Library/Audio/Plug-Ins/VST3/
+
+Если DAW ругается, что плагин «повреждён» (Gatekeeper на неподписанном
+сборнике), снимите карантин:
+  xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/BluecheeseUberMod.vst3
+Для публичной дистрибуции .vst3 нужно подписывать (Developer ID +
+notarization) — для локального использования не требуется.
+
+================================================================================
+5. LINUX (Debian/Ubuntu, Fedora, Arch)
+================================================================================
+
+Установка зависимостей (JUCE тянет X11/ALSA/OpenGL):
+
+  Debian / Ubuntu:
+    sudo apt update
+    sudo apt install build-essential cmake git \
+        libasound2-dev libjack-jackd2-dev \
+        libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev \
+        libgl1-mesa-dev libfreetype6-dev libfontconfig1-dev
+
+  Fedora / RHEL:
+    sudo dnf install gcc-c++ cmake git \
+        alsa-lib-devel jack-audio-connection-kit-devel \
+        libX11-devel libXext-devel libXrandr-devel libXinerama-devel \
+        libXcursor-devel mesa-libGL-devel freetype-devel fontconfig-devel
+
+  Arch / Manjaro:
+    sudo pacman -S base-devel cmake git \
+        alsa-lib jack2 libx11 libxext libxrandr libxinerama libxcursor \
+        mesa freetype2 fontconfig
+
+(WebKitGTK не нужен: плагин собирается с JUCE_WEB_BROWSER=0.)
+
+Сборка скриптом:
+  ./build.sh
+
+Сборка вручную:
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+  cmake --build build --parallel
+  ctest --test-dir build
+
+Готовый плагин:
+  build/BluecheeseUberMod_artefacts/Release/VST3/BluecheeseUberMod.vst3
+
+Установка:
+  mkdir -p ~/.vst3
+  cp -R build/BluecheeseUberMod_artefacts/Release/VST3/BluecheeseUberMod.vst3 ~/.vst3/
+или системно (нужен sudo):
+  sudo cp -R build/BluecheeseUberMod_artefacts/Release/VST3/BluecheeseUberMod.vst3 /usr/lib/vst3/
+
+================================================================================
+6. РУЧНАЯ СБОРКА ЧЕРЕЗ CMAKE (КАНОНИЧЕСКИЙ СПОСОБ)
+================================================================================
+
+Одинаковые команды для всех ОС (генератор Visual Studio — см. раздел 3):
+
+  # Конфигурация (Release)
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+  # Сборка (плагин + тесты)
+  cmake --build build --parallel
+
+  # Прогон DSP-тестов
+  ctest --test-dir build --output-on-failure
+
+Полезные добавления:
+  -G Ninja                       генератор Ninja (быстрее; нужен ninja)
+  -DBLUECHEESE_BUILD_PLUGIN=OFF  без плагина (JUCE не требуется)
+  -DBLUECHEESE_BUILD_TESTS=OFF   без DSP-тестов
+  -DBLUECHEESE_JUCE_DIR=<путь>   локальная папка JUCE 8.0.4
+
+Отладочная сборка: -DCMAKE_BUILD_TYPE=Debug и сборка без --config
+(для Visual Studio конфигурация выбирается при сборке:
+cmake --build build --config Debug).
+
+================================================================================
+7. ТОЛЬКО DSP-ТЕСТЫ (БЕЗ JUCE, САМЫЙ БЫСТРЫЙ SMOKE-TEST)
+================================================================================
+
+DSP-ядро не зависит от JUCE и тестируется standalone (38 проверок):
+
+  ./build.sh --tests-only        # через скрипт
+  build.bat --tests-only         # Windows
+  cmake -S . -B build -DBLUECHEESE_BUILD_PLUGIN=OFF
+  cmake --build build --parallel
+  ctest --test-dir build --output-on-failure
+
+Или вообще без CMake (хост-компилятор, из корня проекта):
+  g++ -std=c++20 -O2 -I Source tests/DspTests.cpp -o /tmp/dsptests
+  /tmp/dsptests                  # Windows: g++ или clang++ , .exe
+
+================================================================================
+8. ПАРАМЕТРЫ CMAKE
+================================================================================
+
+  BLUECHEESE_BUILD_PLUGIN   ON по умолчанию. OFF — собирать только тесты;
+                            JUCE при этом не нужен и не скачивается.
+  BLUECHEESE_BUILD_TESTS    ON по умолчанию. OFF — без DSP-тестов.
+  BLUECHEESE_JUCE_DIR       Путь к локальному JUCE 8.0.4. Пусто (по умолчанию) —
+                            JUCE скачивается FetchContent-ом с GitHub (тег 8.0.4).
+
+================================================================================
+9. ГДЕ ИСКАТЬ ГОТОВЫЙ .VST3 И КУДА УСТАНАВЛИВАТЬ
+================================================================================
+
+После сборки бандл лежит здесь (имя папки конфигурации = Release/Debug):
+
+  build/BluecheeseUberMod_artefacts/<Config>/VST3/BluecheeseUberMod.vst3
+
+Быстрый поиск по всему дереву сборки:
+  Windows :  dir /s /b build\*.vst3
+  macOS   :  find build -name "*.vst3"
+  Linux   :  find build -name "*.vst3"
+
+Куда копировать для DAW:
+  Windows :  C:\Program Files\Common Files\VST3\
+             или %LOCALAPPDATA%\Programs\VST3\
+  macOS   :  ~/Library/Audio/Plug-Ins/VST3/   (или /Library/Audio/Plug-Ins/VST3/)
+  Linux   :  ~/.vst3/                          (или /usr/lib/vst3/)
+
+Копируется именно папка BluecheeseUberMod.vst3 целиком. После копирования
+пересканируйте VST3 в DAW (или перезапустите DAW).
+
+================================================================================
+10. ТИПИЧНЫЕ ПРОБЛЕМЫ
+================================================================================
+
+«cmake не найден»:
+  Windows — установите CMake отдельно или добавьте в PATH папку cmake из
+  Visual Studio (путь в разделе 3). macOS — brew install cmake.
+  Linux — sudo apt install cmake (или аналог для вашего дистрибутива).
+
+Нет интернета / FetchContent не может скачать JUCE:
+  Склонируйте JUCE 8.0.4 локально и укажите путь:
+    git clone --depth 1 --branch 8.0.4 \
+        https://github.com/juce-framework/JUCE.git external/JUCE
+    ./build.sh --juce-dir external/JUCE
+  (Windows: build.bat --juce-dir external\JUCE)
+
+Сборка падает по памяти (OOM) при большом числе потоков:
+  Файлы JUCE тяжёлые. Ограничьте параллелизм: ./build.sh -j 2
+  (или build.bat -j 2, .\build.ps1 -Jobs 2).
+
+Linux: не хватает X11/ALSA-заголовков:
+  Доустановите список из раздела 5 целиком — без полного набора JUCE не
+  соберётся, обычно падает на первом же недостающем .h.
+
+macOS: DAW пишет «плагин повреждён»:
+  xattr -dr com.apple.quarantine <путь к BluecheeseUberMod.vst3>
+  (см. раздел 4).
+
+«Я поменял код, а DAW видит старую версию»:
+  DAW кэширует плагины. Переустановите .vst3 и пересканируйте VST3,
+  либо перезапустите DAW после копирования свежей сборки.
+
+Грязная пересборка с нуля:
+  ./build.sh --clean        (Windows: build.bat --clean)
+  или удалить папку build/ вручную и сконфигурировать заново.
+
+================================================================================
+ЛИЦЕНЗИЯ
+================================================================================
+
+JUCE распространяется по двойной лицензии (AGPLv3 / коммерческая JUCE 8).
+Для бесплатного открытого распространения подходит AGPLv3; перед
+коммерческим релизом оформите подходящую лицензию JUCE:
+https://juce.com/pricing/
+Проект автоматически собирается в GitHub Actions
+(.github/workflows/build.yml) на Windows, macOS и Ubuntu.
