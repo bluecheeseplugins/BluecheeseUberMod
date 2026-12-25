@@ -997,3 +997,7 @@ void UberModAudioProcessor::processBlockBypassed (juce::AudioBuffer<float>& buff
     bypassCommitted_ = true;
     transitionActive_ = false;
 }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new UberModAudioProcessor();
+}
