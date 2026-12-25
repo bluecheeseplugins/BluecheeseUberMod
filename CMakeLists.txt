@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(BluecheeseUberMod VERSION 2.3.0 LANGUAGES CXX)
+project(BluecheeseUberMod VERSION 2.3.0 LANGUAGES C CXX)
 
 option(BLUECHEESE_BUILD_PLUGIN "Build the VST3 plugin (requires JUCE)" ON)
 option(BLUECHEESE_BUILD_TESTS "Build the host-free DSP unit tests" ON)
