@@ -511,7 +511,7 @@ std::optional<juce::WebBrowserComponent::Resource>
     if (path.isNotEmpty() && path[0] == '/')
         path = path.substring (1);
 
-    const auto makeResource = [] (const unsigned char* data, int size, const char* mimeType)
+    const auto makeResource = [] (const void* data, int size, const char* mimeType)
     {
         juce::WebBrowserComponent::Resource resource;
         resource.mimeType = mimeType;
