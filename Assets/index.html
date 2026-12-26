@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluecheese UberMod</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #141416;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .app { position: relative; width: 1060px; height: 616px; background: #141416; color: #ffffff; }
+
+  /* ---------- header ---------- */
+  header { position: absolute; left: 0; top: 0; width: 1060px; height: 90px; background: #0d0d0f; }
+  #logo { position: absolute; left: 24px; top: 18px; width: 54px; height: 54px; object-fit: contain; }
+  .brand { position: absolute; left: 92px; top: 20px; }
+  .brand-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: #0009e4; }
+  .brand-name { font-size: 27px; font-weight: 900; line-height: 34px; color: #ffffff; }
+  .brand-name .brand-vst { color: #c6c6cf; font-weight: 400; margin-left: 10px; }
+
+  .os-block { position: absolute; left: 402px; top: 12px; width: 190px; }
+  .os-top { display: flex; justify-content: space-between; align-items: baseline; height: 14px; }
+  .os-label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; color: #c6c6cf; }
+  .os-rate { font-size: 10px; font-weight: 700; color: #acacb6; }
+  .segment {
+    margin-top: 6px; height: 33px; border-radius: 11px; background: #2a2a30;
+    display: flex; padding: 3px; gap: 2px;
+  }
+  .segment button {
+    flex: 1; height: 27px; border: none; border-radius: 8px; background: transparent;
+    color: #c6c6cf; font: 700 12px inherit; cursor: pointer;
+  }
+  .segment button:hover { background: rgba(255,255,255,0.08); }
+  .segment button.active { background: #0009e4; color: #ffffff; }
+
+  .preset-block { position: absolute; left: 608px; top: 24px; display: flex; gap: 8px; align-items: center; }
+  .combo {
+    appearance: none; -webkit-appearance: none;
+    background-color: #ffffff; color: #141416; border: none; border-radius: 10px;
+    height: 42px; padding: 0 36px 0 12px; font: 700 14px inherit; cursor: pointer; outline: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 L6 6.5 L11 1.5' fill='none' stroke='%23141416' stroke-width='2' stroke-linecap='round'/></svg>");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  .combo:focus-visible, button:focus-visible, .knob:focus-visible, .width-slider:focus-visible {
+    outline: 2px solid #0009e4; outline-offset: 2px;
+  }
+  .preset-combo { width: 246px; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: none; background: #2a2a30;
+    color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none;
+  }
+  .icon-btn:hover { background: #35353f; }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .icon-btn.armed { background: #a31616; }
+  .icon-btn.disabled { opacity: 0.35; pointer-events: none; }
+
+  .save-pop {
+    position: absolute; top: 50px; right: 0; z-index: 30;
+    display: flex; gap: 6px; align-items: center;
+    background: #1e1e22; border: 1px solid #454552; border-radius: 12px; padding: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  }
+  .save-pop.hidden { display: none; }
+  .save-pop input {
+    background: #141416; border: 1px solid #454552; color: #ffffff; border-radius: 8px;
+    height: 32px; padding: 0 10px; width: 196px; font: 400 13px inherit; outline: none;
+  }
+  .save-pop input:focus { border-color: #0009e4; }
+  .small-btn {
+    height: 32px; padding: 0 12px; border-radius: 8px; border: none; background: #2a2a30;
+    color: #ffffff; font: 700 12px inherit; cursor: pointer;
+  }
+  .small-btn.accent { background: #0009e4; }
+
+  .power-btn {
+    position: absolute; right: 24px; top: 24px; width: 42px; height: 42px; border-radius: 10px;
+    border: none; background: #2a2a30; color: #ffffff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .power-btn:hover { background: #35353f; }
+  .power-btn.on { background: #0009e4; }
+  .power-btn svg { width: 20px; height: 20px; }
+
+  /* ---------- panels ---------- */
+  main { transition: opacity 0.15s ease; }
+  body.bypassed main { opacity: 0.38; }
+  .panel { position: absolute; background: #1e1e22; border-radius: 22px; }
+  .panel-left { left: 20px; top: 110px; width: 603px; height: 486px; }
+  .panel-right { left: 643px; top: 110px; width: 397px; height: 362px; }
+  .panel h2 { position: absolute; left: 22px; top: 22px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
+  .field-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #c6c6cf; }
+
+  .mode-label { position: absolute; left: 22px; top: 56px; }
+  .mode-select { position: absolute; left: 22px; top: 78px; width: 280px; }
+  .waveform-label { position: absolute; left: 22px; top: 56px; }
+  .waveform-select { position: absolute; left: 22px; top: 78px; width: 300px; }
+
+  /* ---------- knobs ---------- */
+  .knob-wrap { position: absolute; width: 104px; text-align: center; }
+  .knob { width: 104px; height: 96px; cursor: ns-resize; touch-action: none; border-radius: 50%; }
+  .knob-label { margin-top: 8px; font-size: 12px; font-weight: 700; color: #ffffff; height: 16px; }
+  .knob-value { margin-top: 8px; font-size: 13px; font-weight: 700; color: #ededf2; height: 18px; }
+  .knob-wrap.inactive { opacity: 0.35; pointer-events: none; }
+
+  /* ---------- stereo switch ---------- */
+  .switch-row { position: absolute; left: 22px; top: 136px; height: 26px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .switch-row input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch-track {
+    position: relative; display: inline-block; width: 46px; height: 26px; border-radius: 13px;
+    background: #34343c; transition: background 0.15s ease; flex: none;
+  }
+  .switch-thumb {
+    position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: #ffffff; transition: transform 0.15s ease;
+  }
+  .switch-row input:checked + .switch-track { background: #0009e4; }
+  .switch-row input:checked + .switch-track .switch-thumb { transform: translateX(20px); }
+  .switch-row input:focus-visible + .switch-track { outline: 2px solid #0009e4; outline-offset: 2px; }
+  .switch-text { font-size: 13px; font-weight: 700; color: #ededf2; }
+
+  /* ---------- width slider ---------- */
+  .width-head { position: absolute; left: 22px; top: 180px; width: 353px; height: 26px; display: flex; justify-content: space-between; align-items: center; }
+  .value-pill {
+    background: #2a2a30; border-radius: 13px; padding: 4px 0; min-width: 56px; text-align: center;
+    font-size: 13px; font-weight: 700; color: #ededf2;
+  }
+  .width-slider { position: absolute; left: 22px; top: 182px; width: 353px; height: 62px; cursor: pointer; touch-action: none; }
+  .width-track { position: absolute; left: 0; top: 42px; width: 353px; height: 12px; border-radius: 6px; background: #3d3d47; }
+  .width-fill { height: 100%; width: 0%; border-radius: 6px; background: #0009e4; }
+  .width-thumb {
+    position: absolute; top: 34px; left: 0%; width: 28px; height: 28px; border-radius: 50%;
+    background: #ffffff; transform: translateX(-50%); box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .width-slider.dragging .width-thumb { background: #0009e4; transform: translateX(-50%) scale(1.12); }
+  .width-scale {
+    position: absolute; left: 36px; top: 250px; width: 325px; display: flex; justify-content: space-between;
+    font-size: 11px; font-weight: 700; color: #acacb6;
+  }
+
+  #lfoCanvas { position: absolute; left: 22px; top: 276px; width: 353px; height: 64px; border-radius: 16px; background: #0b0b0d; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img id="logo" src="logo.png" alt="">
+    <div class="brand">
+      <div class="brand-eyebrow">BLUECHEESE AUDIO</div>
+      <div class="brand-name">UBERMOD<span class="brand-vst">VST3</span></div>
+    </div>
+
+    <div class="os-block">
+      <div class="os-top">
+        <span class="os-label">OVERSAMPLING</span>
+        <span class="os-rate" id="sampleRate"></span>
+      </div>
+      <div class="segment" id="osSegment">
+        <button type="button" data-factor="1">Off</button>
+        <button type="button" data-factor="2">2×</button>
+        <button type="button" data-factor="4">4×</button>
+        <button type="button" data-factor="8">8×</button>
+      </div>
+    </div>
+
+    <div class="preset-block">
+      <select id="presetSelect" class="combo preset-combo" aria-label="Preset"></select>
+      <button type="button" id="savePresetBtn" class="icon-btn" title="Save preset" aria-label="Save preset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="14" width="8" height="7"/></svg>
+      </button>
+      <button type="button" id="deletePresetBtn" class="icon-btn disabled" title="Delete preset" aria-label="Delete preset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>
+      </button>
+      <button type="button" id="openFolderBtn" class="icon-btn" title="Open presets folder" aria-label="Open presets folder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </button>
+      <div id="savePop" class="save-pop hidden">
+        <input id="saveName" type="text" maxlength="80" placeholder="Preset name">
+        <button type="button" id="saveConfirmBtn" class="small-btn accent">Save</button>
+        <button type="button" id="saveCancelBtn" class="small-btn">Cancel</button>
+      </div>
+    </div>
+
+    <button type="button" id="powerBtn" class="power-btn on" title="Power (bypass)" aria-label="Power">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <section class="panel panel-left">
+      <h2>MODULATION</h2>
+      <label class="field-label mode-label" for="modeSelect">MODE</label>
+      <select id="modeSelect" class="combo mode-select"></select>
+      <div id="knobField"></div>
+    </section>
+
+    <section class="panel panel-right">
+      <h2>WAVEFORM</h2>
+      <label class="field-label waveform-label" for="waveformSelect">WAVEFORM</label>
+      <select id="waveformSelect" class="combo waveform-select"></select>
+
+      <label class="switch-row">
+        <input type="checkbox" id="stereoSwitch" checked>
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+        <span class="switch-text">Stereo</span>
+      </label>
+
+      <div class="width-head">
+        <span class="field-label">WIDTH</span>
+        <span class="value-pill" id="widthValue">50 %</span>
+      </div>
+      <div id="widthSlider" class="width-slider" tabindex="0" role="slider" aria-label="Width" aria-valuemin="0" aria-valuemax="100">
+        <div class="width-track"><div class="width-fill" id="widthFill"></div></div>
+        <div class="width-thumb" id="widthThumb"></div>
+      </div>
+      <div class="width-scale"><span>0</span><span>50</span><span>100</span></div>
+
+      <canvas id="lfoCanvas"></canvas>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var COMMAND_EVENT = "bluecheeseCommand";
+  var STATE_EVENT = "bluecheeseState";
+  var backend = (window.__JUCE__ && window.__JUCE__.backend) || null;
+
+  function sendCommand(obj) { if (backend) backend.emitEvent(COMMAND_EVENT, obj); }
+  function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+  function choiceIndex(n, count) {
+    if (!count || count < 2) return 0;
+    return Math.max(0, Math.min(count - 1, Math.round(clamp01(n) * (count - 1))));
+  }
+  function byId(id) { return document.getElementById(id); }
+
+  /* ---------------- state store ---------------- */
+  var paramState = {};   // id -> {n, text}
+  var defaults = {};     // id -> normalised default
+  var choiceCounts = { mode: 6, waveform: 5 };
+  var currentBypass = false;
+  var lastPresetState = null;
+
+  /* ---------------- knob rendering ---------------- */
+  var KNOB_DEFS = [
+    { id: "rate",     label: "RATE",     x: 22,  y: 142 },
+    { id: "depth",    label: "DEPTH",    x: 136, y: 142 },
+    { id: "mix",      label: "MIX",      x: 22,  y: 314 },
+    { id: "delay",    label: "DELAY",    x: 136, y: 314 },
+    { id: "feedback", label: "FEEDBACK", x: 250, y: 314 }
+  ];
+  var knobEls = {}; // id -> {wrap, valuePath, pointer, valueEl, norm}
+
+  function knobPoint(cx, cy, r, norm) {
+    var a = (-135 + 270 * norm) * Math.PI / 180;
+    return { x: cx + r * Math.sin(a), y: cy - r * Math.cos(a) };
+  }
+  function arcPath(cx, cy, r, fromNorm, toNorm) {
+    var p0 = knobPoint(cx, cy, r, fromNorm);
+    var p1 = knobPoint(cx, cy, r, toNorm);
+    var large = (toNorm - fromNorm) > 0.6667 ? 1 : 0;
+    return "M " + p0.x.toFixed(2) + " " + p0.y.toFixed(2) +
+           " A " + r + " " + r + " 0 " + large + " 1 " + p1.x.toFixed(2) + " " + p1.y.toFixed(2);
+  }
+  function buildKnob(def) {
+    var wrap = document.createElement("div");
+    wrap.className = "knob-wrap";
+    wrap.style.left = def.x + "px";
+    wrap.style.top = def.y + "px";
+    wrap.innerHTML =
+      '<div class="knob" tabindex="0" role="slider" aria-label="' + def.label + '">' +
+        '<svg width="104" height="96" viewBox="0 0 104 96">' +
+          '<path class="k-track" fill="none" stroke="#3d3d47" stroke-width="7" stroke-linecap="round" d="' + arcPath(52, 48, 44, 0, 1) + '"/>' +
+          '<path class="k-value" fill="none" stroke="#0009e4" stroke-width="7" stroke-linecap="round" d=""/>' +
+          '<circle cx="52" cy="48" r="34.5" fill="#35353f" stroke="#4a4a55" stroke-width="1.5"/>' +
+          '<line class="k-pointer" stroke="#ffffff" stroke-width="4.8" stroke-linecap="round" x1="52" y1="48" x2="52" y2="48"/>' +
+        "</svg>" +
+      "</div>" +
+      '<div class="knob-label">' + def.label + "</div>" +
+      '<div class="knob-value"></div>';
+    byId("knobField").appendChild(wrap);
+    knobEls[def.id] = {
+      wrap: wrap,
+      knob: wrap.querySelector(".knob"),
+      valuePath: wrap.querySelector(".k-value"),
+      pointer: wrap.querySelector(".k-pointer"),
+      valueEl: wrap.querySelector(".knob-value"),
+      norm: 0
+    };
+  }
+  function renderKnob(id, norm) {
+    var k = knobEls[id];
+    if (!k) return;
+    k.norm = norm;
+    k.valuePath.setAttribute("d", norm > 0.001 ? arcPath(52, 48, 44, 0, norm) : "");
+    var inner = knobPoint(52, 48, 24, norm);
+    var outer = knobPoint(52, 48, 41, norm);
+    k.pointer.setAttribute("x1", inner.x.toFixed(2));
+    k.pointer.setAttribute("y1", inner.y.toFixed(2));
+    k.pointer.setAttribute("x2", outer.x.toFixed(2));
+    k.pointer.setAttribute("y2", outer.y.toFixed(2));
+    k.knob.setAttribute("aria-valuenow", Math.round(norm * 100));
+  }
+  KNOB_DEFS.forEach(buildKnob);
+
+  /* ---------------- parameter application ---------------- */
+  var modeSelect = byId("modeSelect");
+  var waveformSelect = byId("waveformSelect");
+  var presetSelect = byId("presetSelect");
+  var stereoSwitch = byId("stereoSwitch");
+  var powerBtn = byId("powerBtn");
+
+  function updateDimming() {
+    var modeN = paramState.mode ? paramState.mode.n : 0;
+    var modeIdx = choiceIndex(modeN, choiceCounts.mode);
+    var delayActive = (modeIdx === 0 || modeIdx === 1);
+    var feedbackActive = delayActive || modeIdx === 2;
+    if (knobEls.delay) knobEls.delay.wrap.classList.toggle("inactive", !delayActive);
+    if (knobEls.feedback) knobEls.feedback.wrap.classList.toggle("inactive", !feedbackActive);
+  }
+
+  function applyParam(id, n, text) {
+    if (typeof n !== "number" || isNaN(n)) return;
+    n = clamp01(n);
+    paramState[id] = { n: n, text: text || "" };
+
+    if (knobEls[id]) {
+      renderKnob(id, n);
+      if (text) knobEls[id].valueEl.textContent = text;
+    } else if (id === "width") {
+      byId("widthFill").style.width = (n * 100) + "%";
+      byId("widthThumb").style.left = (n * 100) + "%";
+      if (text) byId("widthValue").textContent = text;
+      var ws = byId("widthSlider");
+      ws.setAttribute("aria-valuenow", Math.round(n * 100));
+    } else if (id === "mode") {
+      modeSelect.selectedIndex = choiceIndex(n, choiceCounts.mode);
+      updateDimming();
+    } else if (id === "waveform") {
+      waveformSelect.selectedIndex = choiceIndex(n, choiceCounts.waveform);
+    } else if (id === "stereo") {
+      stereoSwitch.checked = n > 0.5;
+    } else if (id === "bypass") {
+      currentBypass = n > 0.5;
+      document.body.classList.toggle("bypassed", currentBypass);
+      powerBtn.classList.toggle("on", !currentBypass);
+    }
+  }
+
+  function fillSelect(select, items) {
+    select.innerHTML = "";
+    (items || []).forEach(function (item) {
+      var opt = document.createElement("option");
+      if (typeof item === "object") { opt.value = item.id; opt.textContent = item.name; }
+      else { opt.textContent = item; }
+      select.appendChild(opt);
+    });
+  }
+
+  function applyPresetList(list) {
+    var prevTemp = presetSelect.querySelector('option[value="-1"]');
+    if (prevTemp) presetSelect.removeChild(prevTemp);
+    fillSelect(presetSelect, list || []);
+    if (lastPresetState) applyPresetState(lastPresetState, true);
+  }
+
+  function applyPresetState(p, skipTempCleanup) {
+    if (!p) return;
+    lastPresetState = p;
+    if (!skipTempCleanup) {
+      var prevTemp = presetSelect.querySelector('option[value="-1"]');
+      if (prevTemp) presetSelect.removeChild(prevTemp);
+    }
+    var found = false;
+    for (var i = 0; i < presetSelect.options.length; ++i) {
+      if (presetSelect.options[i].value === String(p.comboId)) {
+        presetSelect.selectedIndex = i;
+        found = true;
+        break;
+      }
+    }
+    if (!found && p.displayName) {
+      var opt = document.createElement("option");
+      opt.value = "-1";
+      opt.textContent = p.displayName;
+      presetSelect.appendChild(opt);
+      presetSelect.selectedIndex = presetSelect.options.length - 1;
+    }
+    byId("deletePresetBtn").classList.toggle("disabled", !p.canDelete);
+  }
+
+  function applyOversampling(o) {
+    if (!o) return;
+    var btns = byId("osSegment").querySelectorAll("button");
+    btns.forEach(function (b) {
+      b.classList.toggle("active", parseInt(b.getAttribute("data-factor"), 10) === o.factor);
+    });
+    byId("sampleRate").textContent = o.label || "";
+  }
+
+  function applyFullState(state) {
+    if (!state) return;
+    if (state.defaults) defaults = state.defaults;
+    if (state.choices) {
+      if (state.choices.mode) { choiceCounts.mode = state.choices.mode.length; fillSelect(modeSelect, state.choices.mode); }
+      if (state.choices.waveform) { choiceCounts.waveform = state.choices.waveform.length; fillSelect(waveformSelect, state.choices.waveform); }
+    }
+    if (state.params) {
+      for (var id in state.params) {
+        if (Object.prototype.hasOwnProperty.call(state.params, id)) {
+          applyParam(id, state.params[id].n, state.params[id].text);
+        }
+      }
+    }
+    if (state.presets) applyPresetList(state.presets);
+    if (state.preset) applyPresetState(state.preset);
+    if (state.oversampling) applyOversampling(state.oversampling);
+  }
+
+  /* ---------------- LFO canvas ---------------- */
+  var canvas = byId("lfoCanvas");
+  var lfoPointsL = null, lfoPointsR = null;
+
+  function drawLfo(ev) {
+    if (!ev) return;
+    if (ev.pointsL) lfoPointsL = ev.pointsL;
+    if (ev.pointsR) lfoPointsR = ev.pointsR;
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#23232a";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+
+    function plot(points, colour, width, dash) {
+      if (!points || points.length < 2) return;
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash || []);
+      ctx.beginPath();
+      for (var i = 0; i < points.length; ++i) {
+        var x = (i / (points.length - 1)) * w;
+        var y = h / 2 - points[i] * h * 0.38;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    plot(lfoPointsR, "#8a93a5", 1.6, [5, 4]);
+    plot(lfoPointsL, "#6f86ff", 1.8, []);
+
+    function marker(phase, colour) {
+      if (typeof phase !== "number") return;
+      var x = clamp01(phase) * w;
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    marker(ev.phaseR, "#8a93a5");
+    marker(ev.phaseL, "#dfe6f2");
+  }
+
+  /* ---------------- native event handling ---------------- */
+  if (backend) {
+    backend.addEventListener(STATE_EVENT, function (ev) {
+      if (!ev) return;
+      if (ev.type === "full") applyFullState(ev);
+      else if (ev.type === "param") applyParam(ev.id, ev.n, ev.text);
+      else if (ev.type === "presetList") applyPresetList(ev.presets);
+      else if (ev.type === "preset") applyPresetState(ev);
+      else if (ev.type === "oversampling") applyOversampling(ev);
+      else if (ev.type === "lfo") drawLfo(ev);
+    });
+    try {
+      var init = window.__JUCE__.initialisationData && window.__JUCE__.initialisationData.state;
+      if (init && init[0]) applyFullState(init[0]);
+    } catch (e) { /* fall through to the ready snapshot */ }
+    sendCommand({ action: "ready" });
+  } else {
+    /* Standalone browser preview (no plugin backend): plausible demo state. */
+    applyFullState({
+      defaults: { rate: 0.45, depth: 0.45, mix: 0.40, delay: 0.41, feedback: 0.25, width: 0.5, stereo: 1, mode: 0, waveform: 0 },
+      choices: {
+        mode: ["Chorus", "Flanger", "Phaser", "Vibrato", "Tremolo", "Ring Mod"],
+        waveform: ["Sine", "Triangle", "Square", "Sawtooth", "Random"]
+      },
+      params: {
+        mode: { n: 0, text: "Chorus" }, waveform: { n: 0, text: "Sine" },
+        rate: { n: 0.45, text: "0.80 Hz" }, depth: { n: 0.45, text: "45 %" },
+        mix: { n: 0.40, text: "40 %" }, delay: { n: 0.41, text: "5.0 ms" },
+        feedback: { n: 0.25, text: "25 %" }, width: { n: 0.5, text: "50 %" },
+        stereo: { n: 1, text: "true" }, bypass: { n: 0, text: "false" }
+      },
+      presets: [
+        { id: 1, name: "Init — Chorus" }, { id: 2, name: "Chorus" }, { id: 3, name: "Flanger" },
+        { id: 4, name: "Phaser" }, { id: 5, name: "Vibrato" }, { id: 6, name: "Tremolo" }, { id: 7, name: "Ring Mod" }
+      ],
+      preset: { comboId: 1, displayName: "Init — Chorus", modified: false, canDelete: false },
+      oversampling: { factor: 2, label: "48 → 96 kHz" }
+    });
+    (function demoLfo() {
+      var t0 = performance.now();
+      function shape(p) {
+        var wi = choiceIndex(paramState.waveform ? paramState.waveform.n : 0, 5);
+        if (wi === 1) return p < 0.5 ? -1 + 4 * p : 3 - 4 * p;
+        if (wi === 2) return p < 0.5 ? 1 : -1;
+        if (wi === 3) return 2 * p - 1;
+        return Math.sin(2 * Math.PI * p);
+      }
+      function frame(now) {
+        var phase = ((now - t0) * 0.0008) % 1;
+        var pts = [];
+        for (var i = 0; i <= 63; ++i) pts.push(shape(i / 63));
+        drawLfo({ pointsL: pts, pointsR: pts, phaseL: phase, phaseR: (phase + 0.25) % 1 });
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  }
+
+  /* ---------------- parameter gestures ---------------- */
+  function sendParamPhase(id, phase, n) {
+    var obj = { action: "setParam", id: id, phase: phase };
+    if (typeof n === "number") obj.normalized = n;
+    sendCommand(obj);
+  }
+  function setParamWithGesture(id, n) {
+    n = clamp01(n);
+    sendParamPhase(id, "begin");
+    sendParamPhase(id, "set", n);
+    sendParamPhase(id, "end");
+    var prev = paramState[id] || {};
+    applyParam(id, n, prev.text);
+  }
+
+  /* ---------------- knob interaction ---------------- */
+  var drag = null; // {kind:"knob"|"width", id, startY, startNorm}
+
+  function onPointerMove(e) {
+    if (!drag) return;
+    if (drag.kind === "knob") {
+      var px = e.shiftKey ? 1200 : 150;
+      var n = clamp01(drag.startNorm + (drag.startY - e.clientY) / px);
+      sendParamPhase(drag.id, "set", n);
+      var prev = paramState[drag.id] || {};
+      applyParam(drag.id, n, prev.text);
+    } else if (drag.kind === "width") {
+      var rect = byId("widthSlider").getBoundingClientRect();
+      var n2 = clamp01((e.clientX - rect.left) / rect.width);
+      sendParamPhase("width", "set", n2);
+      var prev2 = paramState.width || {};
+      applyParam("width", n2, prev2.text);
+    }
+  }
+  function onPointerUp() {
+    if (!drag) return;
+    sendParamPhase(drag.id, "end");
+    if (drag.kind === "width") byId("widthSlider").classList.remove("dragging");
+    drag = null;
+  }
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerUp);
+
+  KNOB_DEFS.forEach(function (def) {
+    var k = knobEls[def.id];
+    k.knob.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      drag = { kind: "knob", id: def.id, startY: e.clientY, startNorm: (paramState[def.id] || { n: 0 }).n };
+      sendParamPhase(def.id, "begin");
+      k.knob.focus();
+    });
+    k.knob.addEventListener("dblclick", function () {
+      if (typeof defaults[def.id] === "number") setParamWithGesture(def.id, defaults[def.id]);
+    });
+    k.knob.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var step = (e.shiftKey ? 0.18 : 1) / 60;
+      var cur = (paramState[def.id] || { n: 0 }).n;
+      setParamWithGesture(def.id, cur + (e.deltaY < 0 ? step : -step));
+    }, { passive: false });
+    k.knob.addEventListener("keydown", function (e) {
+      var cur = (paramState[def.id] || { n: 0 }).n;
+      var fine = e.shiftKey ? 0.18 : 1;
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") { setParamWithGesture(def.id, cur + 0.02 * fine); e.preventDefault(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { setParamWithGesture(def.id, cur - 0.02 * fine); e.preventDefault(); }
+      else if (e.key === "PageUp") { setParamWithGesture(def.id, cur + 0.1); e.preventDefault(); }
+      else if (e.key === "PageDown") { setParamWithGesture(def.id, cur - 0.1); e.preventDefault(); }
+    });
+  });
+
+  /* ---------------- width slider interaction ---------------- */
+  var widthSlider = byId("widthSlider");
+  widthSlider.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    var rect = widthSlider.getBoundingClientRect();
+    drag = { kind: "width", id: "width" };
+    widthSlider.classList.add("dragging");
+    sendParamPhase("width", "begin");
+    var n = clamp01((e.clientX - rect.left) / rect.width);
+    sendParamPhase("width", "set", n);
+    var prev = paramState.width || {};
+    applyParam("width", n, prev.text);
+    widthSlider.focus();
+  });
+  widthSlider.addEventListener("dblclick", function () {
+    if (typeof defaults.width === "number") setParamWithGesture("width", defaults.width);
+  });
+  widthSlider.addEventListener("keydown", function (e) {
+    var cur = (paramState.width || { n: 0 }).n;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") { setParamWithGesture("width", cur + 0.02); e.preventDefault(); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setParamWithGesture("width", cur - 0.02); e.preventDefault(); }
+  });
+
+  /* ---------------- selects, switch, segment, power ---------------- */
+  modeSelect.addEventListener("change", function () {
+    var count = choiceCounts.mode;
+    var n = count > 1 ? modeSelect.selectedIndex / (count - 1) : 0;
+    setParamWithGesture("mode", n);
+  });
+  waveformSelect.addEventListener("change", function () {
+    var count = choiceCounts.waveform;
+    var n = count > 1 ? waveformSelect.selectedIndex / (count - 1) : 0;
+    setParamWithGesture("waveform", n);
+  });
+  stereoSwitch.addEventListener("change", function () {
+    setParamWithGesture("stereo", stereoSwitch.checked ? 1 : 0);
+  });
+  presetSelect.addEventListener("change", function () {
+    var id = parseInt(presetSelect.value, 10);
+    if (!isNaN(id) && id >= 1) sendCommand({ action: "loadPreset", id: id });
+  });
+  byId("osSegment").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var factor = parseInt(b.getAttribute("data-factor"), 10);
+      sendCommand({ action: "setOversampling", factor: factor });
+      applyOversampling({ factor: factor, label: byId("sampleRate").textContent });
+    });
+  });
+  powerBtn.addEventListener("click", function () {
+    sendCommand({ action: "setBypass", value: !currentBypass });
+  });
+
+  /* ---------------- preset save / delete / folder ---------------- */
+  var savePop = byId("savePop");
+  var saveName = byId("saveName");
+  var deleteBtn = byId("deletePresetBtn");
+  var deleteArmed = false;
+  var deleteTimer = null;
+
+  function sanitisePresetName(name) {
+    var cleaned = (name || "").replace(/[<>:"\/\\|?*\x00-\x1f]/g, "");
+    return cleaned.trim() === "" ? "New Preset" : cleaned;
+  }
+  function hideSavePop() { savePop.classList.add("hidden"); }
+  function disarmDelete() {
+    deleteArmed = false;
+    deleteBtn.classList.remove("armed");
+    deleteBtn.title = "Delete preset";
+    if (deleteTimer) { clearTimeout(deleteTimer); deleteTimer = null; }
+  }
+
+  byId("savePresetBtn").addEventListener("click", function () {
+    var suggestion = sanitisePresetName(
+      lastPresetState && lastPresetState.displayName
+        ? lastPresetState.displayName.replace(/\s*\*$/, "")
+        : "");
+    saveName.value = suggestion;
+    savePop.classList.toggle("hidden");
+    if (!savePop.classList.contains("hidden")) {
+      saveName.focus();
+      saveName.select();
+    }
+  });
+  function confirmSave() {
+    sendCommand({ action: "savePreset", name: saveName.value });
+    hideSavePop();
+  }
+  byId("saveConfirmBtn").addEventListener("click", confirmSave);
+  byId("saveCancelBtn").addEventListener("click", hideSavePop);
+  saveName.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") confirmSave();
+    else if (e.key === "Escape") hideSavePop();
+  });
+
+  deleteBtn.addEventListener("click", function () {
+    if (deleteBtn.classList.contains("disabled")) return;
+    if (!deleteArmed) {
+      deleteArmed = true;
+      deleteBtn.classList.add("armed");
+      deleteBtn.title = "Click again to delete preset";
+      deleteTimer = setTimeout(disarmDelete, 3000);
+    } else {
+      disarmDelete();
+      sendCommand({ action: "deletePreset" });
+    }
+  });
+  byId("openFolderBtn").addEventListener("click", function () {
+    sendCommand({ action: "openFolder" });
+  });
+})();
+</script>
+</body>
+</html>

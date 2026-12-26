@@ -997,6 +997,12 @@ void UberModAudioProcessor::processBlockBypassed (juce::AudioBuffer<float>& buff
     bypassCommitted_ = true;
     transitionActive_ = false;
 }
+
+// ============================================================================
+//  JUCE plugin-client entry point. The VST3/AU/AAX client code calls
+//  this factory to create the processor instance; ownership of the
+//  returned pointer transfers to the host wrapper (JUCE deletes it).
+// ============================================================================
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new UberModAudioProcessor();

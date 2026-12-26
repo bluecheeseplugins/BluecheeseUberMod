@@ -2,29 +2,39 @@
 
 // ============================================================================
 //  PluginEditor.h
-//  Editor window following the supplied UI prototype (1060x616):
+//  WebView editor (JUCE 8 WebBrowserComponent) following the supplied UI
+//  prototype (1060x616, this layout replaces the former native JUCE widgets):
 //    header   — logo badge, brand, oversampling segment, preset, power
 //    left     — MODULATION panel: Mode dropdown, knobs Rate/Depth,
 //               Mix/Delay/Feedback
 //    right    — WAVEFORM panel: Waveform dropdown, Stereo switch,
 //               Width slider with scale, live LFO preview
-//  All controls are standard JUCE widgets bound via APVTS attachments;
-//  custom drawing lives in KnobLookAndFeel and LfoPreview.
+//
+//  The HTML/CSS/JS frontend (Assets/index.html) is embedded as BinaryData
+//  and served to the WebView through a resource provider. Communication is
+//  event-based in both directions (window.__JUCE__.backend):
+//    JS -> native  "bluecheeseCommand" events (parameter gestures, presets,
+//                  oversampling, bypass, folder)
+//    native -> JS  "bluecheeseState" events (parameter values + formatted
+//                  text, preset list/state, oversampling, LFO curves)
+//  Initial state travels as initialisationData plus a "ready" snapshot, so
+//  the first paint is already in sync on every platform. If the platform
+//  WebView runtime is unavailable (e.g. no WebView2 runtime on Windows),
+//  no browser component is created and paint() draws an install hint
+//  instead of a blank window.
 // ============================================================================
 
 #include <JuceHeader.h>
 
-#include <array>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>
 
-#include "Gui/KnobLookAndFeel.h"
-#include "Gui/LfoPreview.h"
-#include "Gui/ParamSlider.h"
 #include "PluginProcessor.h"
 
 class UberModAudioProcessorEditor final : public juce::AudioProcessorEditor,
+                                          private juce::AudioProcessorValueTreeState::Listener,
                                           private juce::Timer
 {
 public:
@@ -36,75 +46,48 @@ public:
 
 private:
     void timerCallback() override;
-    void refreshPresetDisplay();
-    void refreshOversamplingDisplay();
-    void refreshKnobValues();
-    void refreshDimming();
-    void rebuildPresetBox();
-    void showSavePresetDialog();
-    void showDeletePresetConfirmation();
-    [[nodiscard]] std::array<ParamSlider*, 5> knobsInOrder();
-    [[nodiscard]] std::array<juce::Label*, 5> knobLabelsInOrder();
+    void parameterChanged (const juce::String& parameterID, float newValue) override;
+
+    void handleCommand (const juce::var& payload);
+    [[nodiscard]] juce::var buildFullState();
+    [[nodiscard]] juce::var buildPresetListVar() const;
+    [[nodiscard]] juce::var buildPresetStateVar() const;
+    [[nodiscard]] int presetComboId() const;
+    [[nodiscard]] juce::String sampleRateText() const;
+    void refreshUserPresetFiles();
+
+    void sendFullState();
+    void sendPresetList();
+    void sendPresetState (bool force);
+    void sendOversamplingState (bool force);
+    void emitToJS (const juce::var& payload);
+
+    [[nodiscard]] std::optional<juce::WebBrowserComponent::Resource>
+        loadResource (const juce::String& url) const;
 
     UberModAudioProcessor& processor_;
-    KnobLookAndFeel lookAndFeel_;
-
-    // Header row.
-    juce::TextButton powerButton_;
-    juce::ComboBox presetBox_;
-    juce::TextButton savePresetButton_, deletePresetButton_, openFolderButton_;
+    std::unique_ptr<juce::WebBrowserComponent> webView_;
     std::vector<juce::File> userPresetFiles_;
-    // Non-null only between creation and launchAsync(); ownership then
-    // transfers to the async callback, which deletes the chooser.
-    std::unique_ptr<juce::FileChooser> fileChooser_;
-    juce::Label oversamplingLabel_ { {}, "OVERSAMPLING" };
-    juce::Label sampleRateLabel_;
-    std::array<juce::TextButton, 4> oversamplingButtons_;
 
-    // Modulation panel.
-    juce::Label modeLabel_ { {}, "MODE" };
-    juce::ComboBox modeBox_;
-    ParamSlider rateKnob_, depthKnob_, mixKnob_, delayKnob_, feedbackKnob_;
-    juce::Label rateLabel_ { {}, "RATE" }, depthLabel_ { {}, "DEPTH" }, mixLabel_ { {}, "MIX" };
-    juce::Label delayLabel_ { {}, "DELAY" }, feedbackLabel_ { {}, "FEEDBACK" };
-    // Numeric values under the labels (prototype .knob-value), kept in sync
-    // with the knobs by refreshKnobValues().
-    std::array<juce::Label, 5> knobValueLabels_;
+    // Change-detection caches for the 30 Hz timer refresh (preset identity
+    // and oversampling are not APVTS parameters, so they are polled).
+    std::optional<int> lastPresetComboId_;
+    juce::String lastPresetDisplayName_;
+    bool lastPresetModified_ = false;
+    bool lastCanDeletePreset_ = false;
+    bool presetStateSent_ = false;
 
-    // Waveform panel.
-    juce::Label waveformLabel_ { {}, "WAVEFORM" };
-    juce::ComboBox waveformBox_;
-    juce::ToggleButton stereoToggle_ { "Stereo" };
-    juce::Label widthLabel_ { {}, "WIDTH" };
-    ParamSlider widthSlider_;
-    std::array<juce::Label, 3> widthScaleLabels_ { juce::Label { {}, "0" },
-                                                  juce::Label { {}, "50" },
-                                                  juce::Label { {}, "100" } };
+    int lastOversamplingFactor_ = 0;
+    juce::String lastSampleRateText_;
+    bool oversamplingSent_ = false;
 
-    LfoPreview lfoPreview_;
-
-    // Controls dimmed to 38% while bypassed (prototype .main-wrap behaviour).
-    std::vector<juce::Component*> mainControls_;
-
-    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
-    using ComboBoxAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
-
-    std::unique_ptr<SliderAttachment> rateAttachment_;
-    std::unique_ptr<SliderAttachment> depthAttachment_;
-    std::unique_ptr<SliderAttachment> mixAttachment_;
-    std::unique_ptr<SliderAttachment> delayAttachment_;
-    std::unique_ptr<SliderAttachment> feedbackAttachment_;
-    std::unique_ptr<SliderAttachment> widthAttachment_;
-    std::unique_ptr<ButtonAttachment> stereoAttachment_;
-    std::unique_ptr<ComboBoxAttachment> modeAttachment_;
-    std::unique_ptr<ComboBoxAttachment> waveformAttachment_;
-
-    juce::String lastPresetTextShown_;
-    std::optional<int> lastPresetIndexShown_;
-
-    // JUCE 8 weak-reference support for the async file-dialog callbacks.
-    JUCE_DECLARE_WEAK_REFERENCEABLE (UberModAudioProcessorEditor)
+    // LFO curve cache: points are re-sent only when the underlying cycle,
+    // waveform or rate changes; phase markers are sent every tick.
+    bool curveCacheValid_ = false;
+    std::int64_t lastCurveCycleL_ = 0;
+    std::int64_t lastCurveCycleR_ = 0;
+    int lastCurveWaveform_ = -1;
+    float lastCurveRateHz_ = -1.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (UberModAudioProcessorEditor)
 };

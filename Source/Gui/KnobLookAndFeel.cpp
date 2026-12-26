@@ -116,9 +116,9 @@ void KnobLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wid
     const juce::PathStrokeType stroke (radius * kArcStrokeRatio, juce::PathStrokeType::curved,
                                        juce::PathStrokeType::rounded);
 
-    const double startAngle = juce::degreesToRadians (kArcStartDegrees);
-    const double endAngle = juce::degreesToRadians (kArcStartDegrees + kArcTravelDegrees);
-    const double valueAngle = juce::degreesToRadians (kArcStartDegrees + kArcTravelDegrees * static_cast<double> (sliderPos));
+    const float startAngle = static_cast<float> (juce::degreesToRadians (kArcStartDegrees));
+    const float endAngle = static_cast<float> (juce::degreesToRadians (kArcStartDegrees + kArcTravelDegrees));
+    const float valueAngle = static_cast<float> (juce::degreesToRadians (kArcStartDegrees + kArcTravelDegrees * static_cast<double> (sliderPos)));
 
     // Background arc (270 degrees of travel, gap at the bottom).
     {
@@ -256,7 +256,7 @@ void KnobLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& butto
         g.setColour (juce::Colours::white);
         juce::Path arc;
         arc.addArc (centre.x - radius, centre.y - radius, radius * 2.0f, radius * 2.0f,
-                    juce::degreesToRadians (-55.0), juce::degreesToRadians (235.0), true);
+                    static_cast<float> (juce::degreesToRadians (-55.0)), static_cast<float> (juce::degreesToRadians (235.0)), true);
         g.strokePath (arc, juce::PathStrokeType (2.2f));
         g.drawLine (centre.x, centre.y - radius * 1.25f, centre.x, centre.y - radius * 0.1f, 2.2f);
         return;

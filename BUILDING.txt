@@ -99,6 +99,17 @@ Release, прогоняют DSP-тесты (ctest) и печатают путь 
        CommonExtensions\Microsoft\CMake\CMake\bin
      <Edition> = Community / Professional / Enterprise. Добавьте эту папку
      в PATH, либо открывайте терминал из «Developer Command Prompt for VS».
+  4. Пакет Microsoft.Web.WebView2 (нужен для сборки WebView-интерфейса):
+     редактор плагина рисуется в WebView2, и CMake ищет SDK-пакет в
+     папке NuGet. Установите один раз в PowerShell:
+       Register-PackageSource -provider NuGet -name nugetRepository -location https://www.nuget.org/api/v2
+       Install-Package Microsoft.Web.WebView2 -Scope CurrentUser -RequiredVersion 1.0.2535.41 -Source nugetRepository
+     Либо распакуйте zip пакета с nuget.org в отдельную папку и передайте
+     в CMake: -DJUCE_WEBVIEW2_PACKAGE_LOCATION=<папка с подпапкой
+     Microsoft.Web.WebView2.*>. В GitHub Actions пакет скачивается сам.
+     Конечным пользователям плагина нужен рантайм WebView2 (Evergreen
+     уже входит в Windows 11 и большинство Windows 10); без него
+     плагин покажет экран-подсказку вместо интерфейса.
 
 Сборка скриптом (из папки проекта):
   build.bat
@@ -178,20 +189,23 @@ notarization) — для локального использования не т
     sudo apt install build-essential cmake git \
         libasound2-dev libjack-jackd2-dev \
         libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev \
-        libgl1-mesa-dev libfreetype6-dev libfontconfig1-dev
+        libgl1-mesa-dev libfreetype6-dev libfontconfig1-dev \
+        libwebkit2gtk-4.1-dev
 
   Fedora / RHEL:
     sudo dnf install gcc-c++ cmake git \
         alsa-lib-devel jack-audio-connection-kit-devel \
         libX11-devel libXext-devel libXrandr-devel libXinerama-devel \
-        libXcursor-devel mesa-libGL-devel freetype-devel fontconfig-devel
+        libXcursor-devel mesa-libGL-devel freetype-devel fontconfig-devel \
+        webkit2gtk4.1-devel
 
   Arch / Manjaro:
     sudo pacman -S base-devel cmake git \
         alsa-lib jack2 libx11 libxext libxrandr libxinerama libxcursor \
-        mesa freetype2 fontconfig
+        mesa freetype2 fontconfig webkit2gtk-4.1
 
-(WebKitGTK не нужен: плагин собирается с JUCE_WEB_BROWSER=0.)
+(WebKitGTK нужен и при сборке (-dev пакеты выше), и в рантайме:
+без libwebkit2gtk-4.1 плагин покажет экран-подсказку вместо интерфейса.)
 
 Сборка скриптом:
   ./build.sh
@@ -228,6 +242,7 @@ notarization) — для локального использования не т
 Полезные добавления:
   -G Ninja                       генератор Ninja (быстрее; нужен ninja)
   -DBLUECHEESE_BUILD_PLUGIN=OFF  без плагина (JUCE не требуется)
+  -DJUCE_WEBVIEW2_PACKAGE_LOCATION=<dir>  папка с пакетом WebView2 (Windows)
   -DBLUECHEESE_BUILD_TESTS=OFF   без DSP-тестов
   -DBLUECHEESE_JUCE_DIR=<путь>   локальная папка JUCE 8.0.4
 

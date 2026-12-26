@@ -79,6 +79,9 @@ $cmakeArgs = @(
 if ($JuceDir) {
     $cmakeArgs += "-DBLUECHEESE_JUCE_DIR=$JuceDir"
 }
+if ($env:JUCE_WEBVIEW2_PACKAGE_LOCATION) {
+    $cmakeArgs += "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$env:JUCE_WEBVIEW2_PACKAGE_LOCATION"
+}
 
 Write-Host "==> Конфигурация ($Config, plugin=$buildPlugin, tests=$buildTests)..."
 Invoke-Checked cmake $cmakeArgs

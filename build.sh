@@ -103,6 +103,9 @@ fi
 if [ -n "$JUCE_DIR" ]; then
     set -- "$@" "-DBLUECHEESE_JUCE_DIR=$JUCE_DIR"
 fi
+if [ -n "${JUCE_WEBVIEW2_PACKAGE_LOCATION:-}" ]; then
+    set -- "$@" "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$JUCE_WEBVIEW2_PACKAGE_LOCATION"
+fi
 
 echo "==> Конфигурация ($CONFIG, plugin=$BUILD_PLUGIN, tests=$BUILD_TESTS, jobs=$JOBS)..."
 cmake "$@"

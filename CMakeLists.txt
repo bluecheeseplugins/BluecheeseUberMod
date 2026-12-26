@@ -52,6 +52,8 @@ juce_add_plugin(BluecheeseUberMod
     PLUGIN_NAME               "Bluecheese UberMod"
     PRODUCT_NAME              "Bluecheese UberMod"
     FORMATS                   VST3
+    NEEDS_WEB_BROWSER           TRUE
+    NEEDS_WEBVIEW2              TRUE
     IS_SYNTH                  FALSE
     IS_MIDI_EFFECT            FALSE
     NEEDS_MIDI_INPUT          FALSE
@@ -65,6 +67,7 @@ juce_add_binary_data(BluecheeseAssets
     HEADER_NAME BluecheeseAssets.h
     NAMESPACE   BluecheeseAssets
     SOURCES     Assets/logo.png
+                Assets/index.html
 )
 
 juce_generate_juce_header(BluecheeseUberMod)
@@ -94,7 +97,8 @@ target_sources(BluecheeseUberMod PRIVATE
 )
 
 target_compile_definitions(BluecheeseUberMod PUBLIC
-    JUCE_WEB_BROWSER=0
+    JUCE_WEB_BROWSER=1
+    JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
 )
@@ -104,6 +108,7 @@ target_compile_features(BluecheeseUberMod PRIVATE cxx_std_20)
 target_link_libraries(BluecheeseUberMod PRIVATE
     BluecheeseAssets
     juce::juce_audio_utils
+    juce::juce_gui_extra
     juce::juce_dsp
     juce::juce_recommended_warning_flags
 )

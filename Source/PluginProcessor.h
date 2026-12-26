@@ -38,6 +38,7 @@ class UberModAudioProcessor final : public juce::AudioProcessor,
 public:
     UberModAudioProcessor();
     ~UberModAudioProcessor() override;
+
     // ---- AudioProcessor identity / MIDI / programs ------------------------
     // Pure-virtual interface needing no behaviour beyond making the class
     // instantiable: no MIDI in/out and a single host program at index 0
@@ -50,6 +51,7 @@ public:
     void setCurrentProgram (int) override {}
     const juce::String getProgramName (int) override { return {}; }
     void changeProgramName (int, const juce::String&) override {}
+
     // ---- AudioProcessor lifecycle ----------------------------------------
     void prepareToPlay (double sampleRate, int maximumBlockSize) override;
     void releaseResources() override;
